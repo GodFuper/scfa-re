@@ -3393,6 +3393,10 @@ local values = {
         ru = 'Сильно', de = 'Stark', fr = 'Fort', pl = 'Mocno', es = 'Fuerte', it = 'Forte', cz = 'Silné', cn = '强',
         tw = '強', ko = '강하게', kk = 'Күшті',
     },
+    ['Softest'] = {
+        ru = 'Мягче всего', de = 'Am weichsten', fr = 'Le plus doux', pl = 'Najmiększy', es = 'El más suave',
+        it = 'Il più morbido', cz = 'Nejměkčí', cn = '最柔和', tw = '最柔和', ko = '가장 부드럽게', kk = 'Ең жұмсақ',
+    },
     ['Soft'] = {
         ru = 'Мягко', de = 'Weich', fr = 'Doux', pl = 'Miękki', es = 'Suave', it = 'Morbido', cz = 'Měkký', cn = '柔和',
         tw = '柔和', ko = '부드럽게', kk = 'Жұмсақ',
