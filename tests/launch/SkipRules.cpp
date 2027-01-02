@@ -289,6 +289,72 @@ namespace
   }
 
   /**
+   * Starts of a test program by a workflow where nobody looks at what it skips. ctest starts each through that program
+   * itself, and the words of `cmake/launch/checks` are those of the workflows (cmake/launch/check-files.cmake).
+   */
+  Breaches StartsWithoutAJudge(
+    const Texts& texts
+  )
+  {
+    static const std::regex start(R"rx(^\s*(?:- )?(?:run: )?(?:& )?"?(?:\S*/)?(scfa_\w+_tests)(?:\.exe)?"?(?: |$))rx");
+    static const std::regex list(R"rx(^( *)(?:- )?path: \|)rx"); // files to keep, which nothing starts
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (
+        !file.starts_with(".github/workflows/") ||
+        file == ".github/workflows/x87-reference.yml" // android-sim.yml starts the same program, with the same list
+      ) {
+        continue;
+      }
+      std::size_t listed = std::string::npos; // how far in the list stands that this line may belong to
+      for (const auto& [number, line] : Lines(text)) {
+        const std::size_t in = line.find_first_not_of(' ');
+        if (listed != std::string::npos && in > listed) {
+          continue;
+        }
+        std::smatch found;
+        listed = std::regex_search(line, found, list) ? static_cast<std::size_t>(found[1].length()) : std::string::npos;
+        if (std::regex_search(line, found, start)) {
+          breaches
+            .push_back(
+              {file,
+               number,
+               "starts " + found[1].str() + " by itself",
+               "a test that it skips looks like one that passed",
+               "Start it with ctest, or through testwatch/scfa_test_end of its build folder "
+               "(tools/testwatch/TestEnd.cpp)"}
+            );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    SkipRules,
+    NoWorkflowStartsATestProgramAlone
+  )
+  {
+    ExpectKept(StartsWithoutAJudge);
+  }
+
+  TEST(
+    SkipRules,
+    NoWorkflowStartsATestProgramAlone_FindsEach
+  )
+  {
+    for (const auto& [file, judge] : {
+           std::pair{".github/workflows/android-sim.yml", "build/android-x64-release/testwatch/scfa_test_end "},
+           std::pair{".github/workflows/android-sim.yml", "bin/testwatch/scfa_test_end "},
+           std::pair{
+             ".github/workflows/release-checks.yml", "\"build/clang-x64-release/testwatch/scfa_test_end.exe\" "
+           },
+         }) {
+      ExpectFound(StartsWithoutAJudge, Planted(Checkout(), file, judge, ""), file, "by itself");
+    }
+  }
+
+  /**
    * The game's effect files are not ours, so a machine may lack them, and some machine has to have them
    * (https://github.com/Draiget/scfa-re/issues/1271).
    */

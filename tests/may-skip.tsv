@@ -52,7 +52,7 @@ OnlineFafUid.MakesAUniqueIdWithTheBuiltInKey	all	sometimes	only a build with the
 HostReach.PublicStunServersAnswer	all	github	asks servers of others and the router: SCFA_TEST_NETWORK
 HostReach.TheRouterAnswersAForwardRequest	all	github	asks servers of others and the router: SCFA_TEST_NETWORK
 HostedGame.RealServerOpensItsLobbyAndEnds	all	github	needs a game server to start: SCFA_HOSTED_SERVER
-RealKeys.*	windows	elsewhere	presses real keys, which the window in front gets: SCFA_KEYS_NEEDED on a computer nobody works at
+RealKeys.*	windows	sometimes	presses real keys, which the window in front gets: it runs with SCFA_KEYS_NEEDED, which windows-commands.yml sets
 ConsoleTrailHook.ProbeLineFromEnvironment	all	sometimes	prints one line for a look by hand: SCFA_TRAIL_PROBE_LINE
 FrameSamplerSwitch.SamplesWhileItIsOnAndSumsUpWhenItGoesOff	all	sometimes	the test frame_sampler_switch starts the program with SCFA_FRAME_SAMPLER, for the other cases
 
@@ -119,10 +119,13 @@ LuaJoinedOps.LoopsThatLoadAhead	windows-x86	sometimes	the way that is tested is 
 LuaGlobalCache.*	windows-x86	sometimes	no lua_TailDispatch in a 32-bit program
 LuaTailDispatch.AStackWalkGetsPastTheInstructions	windows-x86	always	x86 has no such functions to get past
 LuaTailDispatch.AWalkFromAFaultInAnInstructionGetsOut	windows-x86	always	x86 has no such functions to get past
+LuaTailDispatch.AStackWalkGetsPastTheInstructions	android-arm64	always	not shown to work there, whose unwinder is the C++ runtime's
+LuaTailDispatch.AWalkFromAFaultInAnInstructionGetsOut	android-arm64	always	not shown to work there, whose unwinder has to get out of a signal handler
 LargePageRegion.*	windows	sometimes	no range of 2 MB pages on this system
 LargePageRegion.*	macos	sometimes	no range of 2 MB pages on this system
 CrtMathPath.BaselinePathAfterUseBaselineCrtMath	linux	always	only the C runtime of Windows x64 has a path with FMA3
 CrtMathPath.BaselinePathAfterUseBaselineCrtMath	macos	always	only the C runtime of Windows x64 has a path with FMA3
+CrtMathPath.BaselinePathAfterUseBaselineCrtMath	android	always	only the C runtime of Windows x64 has a path with FMA3
 CrtMathPath.BaselinePathAfterUseBaselineCrtMath	windows-x86	always	only the C runtime of Windows x64 has a path with FMA3
 CrtMathPath.BaselinePathAfterUseBaselineCrtMath	windows-arm64	always	only the C runtime of Windows x64 has a path with FMA3
 CrtMathPath.BaselinePathAfterUseBaselineCrtMath	windows-x64	sometimes	a processor without FMA3 has the plain path alone
@@ -131,12 +134,15 @@ X87Fma.*	all	sometimes	a processor without fused multiply-add has no fast path t
 X87Fast.UndecidedCallsStayWithinBudget	linux-x64	sometimes	the engine is built for processors without fused multiply-add too
 X87Fast.UndecidedCallsStayWithinBudget	windows	sometimes	the engine is built for processors without fused multiply-add too
 X87Fast.UndecidedCallsStayWithinBudget	macos	sometimes	the engine is built for processors without fused multiply-add too
+X87Fast.UndecidedCallsStayWithinBudget	android-x64	sometimes	the engine is built for processors without fused multiply-add too
 X87Fast.StructuredOperandsStayWithinBudget	linux-x64	sometimes	the engine is built for processors without fused multiply-add too
 X87Fast.StructuredOperandsStayWithinBudget	windows	sometimes	the engine is built for processors without fused multiply-add too
 X87Fast.StructuredOperandsStayWithinBudget	macos	sometimes	the engine is built for processors without fused multiply-add too
+X87Fast.StructuredOperandsStayWithinBudget	android-x64	sometimes	the engine is built for processors without fused multiply-add too
 X87Double.FmaRoundsOnce	linux-x64	sometimes	the engine is built for processors without fused multiply-add too
 X87Double.FmaRoundsOnce	windows	sometimes	the engine is built for processors without fused multiply-add too
 X87Double.FmaRoundsOnce	macos	sometimes	the engine is built for processors without fused multiply-add too
+X87Double.FmaRoundsOnce	android-x64	sometimes	the engine is built for processors without fused multiply-add too
 GameLinkIpv6.AnswersFromTheAddressAskedOnIpv4Any	windows	always	the server answers from the address asked on POSIX alone; it runs on Linux
 GameLinkIpv6.AnswersFromTheAddressAskedOnDualStackAny	windows	always	the server answers from the address asked on POSIX alone; it runs on Linux
 GameLinkIpv6.AnswersFromTheAddressAskedOnIpv4Any	macos	sometimes	only 127.0.0.1 is this computer's on macOS
@@ -151,6 +157,7 @@ OnlineHttp.ReachesAnIpv6AddressWithAPort	all	sometimes	a container may have no I
 ReplayRunner.EndsTheGamesOfARunnerThatWasKilled	windows	always	Windows ends them with their runner
 LuaRoomLinkReconnect.TheBindingTakesOnlyAWholeTextId	linux	sometimes	ScfaNet_ReconnectPeer is not linked into this program
 LuaRoomLinkReconnect.TheBindingTakesOnlyAWholeTextId	macos	sometimes	ScfaNet_ReconnectPeer is not linked into this program
+LuaRoomLinkReconnect.TheBindingTakesOnlyAWholeTextId	android	sometimes	ScfaNet_ReconnectPeer is not linked into this program
 ShellFileOperation.ANameThatIsNotUtf8MatchesOnlyItself	macos	always	APFS takes no name that isn't UTF-8
 VulkanLibrary.OneOfTheVariableOfMacosDoesNotPartThem	macos	sometimes	macOS reads it at a program's start: vulkan_library_of_the_variable sets it and runs this
 SpeedWindows.FullSpeedIsAskedAndGivenBack	windows	sometimes	an older Windows lacks the request, or doesn't tell what it holds
