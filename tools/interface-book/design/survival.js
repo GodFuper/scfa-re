@@ -339,7 +339,7 @@ function svPlaces(id) { // the clicks of all of the above; true when handled
   if (/^lb_mi/.test(id) && loc && r) { const m = LB.menu; lobbyClick(id); if (LBP[m]) LBP[m][6] = 1; return done(); }
   if (loc && id === 'lb_n' + LB.me) return true;
   if (/^lb_[ft]\d/.test(id)) { const p = LBP[k]; if (!p || !(k === LB.me ? !LB.ready.has(k) : LB.host && p[10])) return true; if (id[3] === 't') { if (!r) p[6] = p[6] % 4 + 1; } else { const f = ['uef', 'aeon', 'cybran', 'seraphim', 'random']; p[5] = f[(f.indexOf(p[5]) + 1) % 5]; } return done(); }
-  if (id === 'lb_rnd' && lb) { if (r) svRoomSet({ map: (r.map + 1 + Math.floor(Math.random() * 5)) % 6 }); else svMapSet(SKMAPS[Math.floor(Math.random() * SKMAPS.length)][3]); return done(); }
+  if (id === 'lb_rnd' && lb) { if (r) svRoomSet({ map: (r.map + 1 + Math.floor(Math.random() * 5)) % 6 }); else { const other = SKMAPS.filter(m => m[3] !== lb.m); svMapSet(other[Math.floor(Math.random() * other.length)][3]); } return done(); }
   if (loc && (id === 'sv_back' || id === 'lb_exit')) { go('launcher'); return true; }
   if (id === 'sv_with') { hd.surv = !!r; if (r) Object.assign(hd.sv, r); else if (LNMAP[lb.m]) { hd.m = lb.m; hd.t = LNMAP[lb.m][0] + ', all welcome'; } LN.page = 'custom'; go('launcher'); LN.hostOpen = true; return done(); }
   if (id === 'lb_m0' && lb) { SV.wm = r ? r.map : null; W.rmap = Math.max(0, Object.keys(LNMAP).indexOf(lb.m)); return false; }

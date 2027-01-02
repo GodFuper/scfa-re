@@ -130,10 +130,11 @@ function lnKit(M) {
 
 // what lies behind the pages: the battle, only softened a little, with a dark strip under the bar and the tabs for their words.
 // Metal: inside the window; the cut corners outside it stay dark. Modern: the whole screen.
+const LNTABLESS = new Set(['chat', 'set', 'units']); // the pages without a row of tabs under the bar
 function lnBattle(M) {
-  const id = 'lnb' + (++uid), W = 1920 - 2 * WM, H = 1080 - 2 * WM, d = M ? notched(WM, WM, W, H, 23, 300, 7) : 'M0 0H1920V1080H0Z';
+  const tabs = !LNTABLESS.has(LN.page), id = 'lnb' + (++uid), W = 1920 - 2 * WM, H = 1080 - 2 * WM, d = M ? notched(WM, WM, W, H, 23, 300, 7) : 'M0 0H1920V1080H0Z';
   return `<filter id="${id}f" x="0" y="0" width="1" height="1"><feGaussianBlur stdDeviation="3" edgeMode="duplicate"/></filter><rect width="1920" height="1080" fill="#030608"/><clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})"><image href="${IMG.world}" width="1920" height="1080" preserveAspectRatio="xMidYMid slice" filter="url(#${id}f)"/><rect width="1920" height="1080" fill="#03060a" opacity=".14"/>` +
-    (M ? `<rect width="1920" height="100" fill="#04080a" opacity=".62"/><rect y="100" width="1920" height="52" fill="#04080a" opacity=".42"/><rect y="1034" width="1920" height="46" fill="#04080a" opacity=".62"/></g>` + holoWin(WM, WM, W, H, 300, true, true) : `<rect y="84" width="1920" height="56" fill="#04080a" opacity=".42"/></g>`);
+    (M ? `<rect width="1920" height="100" fill="#04080a" opacity=".62"/>${tabs ? '<rect y="100" width="1920" height="52" fill="#04080a" opacity=".42"/>' : ''}<rect y="1034" width="1920" height="46" fill="#04080a" opacity=".62"/></g>` + holoWin(WM, WM, W, H, 300, true, true) : `${tabs ? '<rect y="84" width="1920" height="56" fill="#04080a" opacity=".42"/>' : ''}</g>`);
 }
 // Watch the battle: the launcher steps aside until a click or Esc
 const lnWatching = () => `<image href="${IMG.world}" width="1920" height="1080" preserveAspectRatio="xMidYMid slice"/>` + btn('ln_unwatch', 'Click or Esc: back to the launcher', '<rect width="1920" height="1080" fill="transparent"/>');
@@ -143,7 +144,7 @@ function launcher() {
   LN.drop = {};
   if (LN.watch) { sbClear(); return lnWatching(); }
   const M = LN.look === 'metal', K = lnKit(M); LN.K = K; LN.M = M; LN.pos = {};
-  const L = M ? WM + 48 : 40, R = 1920 - L, ty = M ? WM + 14 : 0, ay0 = M ? WM + 112 : 104, ay1 = M ? 1036 - WM : 1026;
+  const L = M ? WM + 48 : 40, R = 1920 - L, ty = M ? WM + 14 : 0, ay0 = M ? WM + 112 : 104, ay1 = M ? 1016 : 1022; // 18 over the status line, as in the game
   let s = K.bg() + lnTop(K, M, L, R, ty);
   const P = { custom: lnCustom, mm: lnMM, chat: lnChat, lb: lnBoards, rp: lnReplays, vault: lnVault, set: lnSettings, tr: lnTraining, camp: lnCamp, lan: lnLan, units: lnUnits, news: lnNews }[LN.page];
   s += P(K, M, L, R, ay0, ay1);
