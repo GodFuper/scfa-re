@@ -1188,8 +1188,8 @@ namespace rules
   /**
    * The names of the commands' build and test presets. Another preset is none of these rules' business.
    */
-  inline constexpr const char* kOurPresets =
-    "(macos|linux|windows)-(arm64|x64|x86)-(play|test|dev|debug|coverage|races|memory|shipped)";
+  inline constexpr const char* kOurPresets = "(macos|linux|windows)-(arm64|x64|x86)-(play|dev|dev-tests|debug|debug-"
+                                             "tests|profile|coverage|races|memory|shipped)";
 
   /**
    * The configure presets of CMakePresets.json.
@@ -1226,7 +1226,7 @@ namespace rules
       for (std::sregex_iterator each(settings.begin(), settings.end(), aSwitch), end; each != end; ++each) {
         variables[(*each)[1].str()] = (*each)[2].str();
       }
-      static const std::regex aMode(R"rule(\nscfa_mode\((\w+) \w+ "[^"]*"([A-Z_ ]*)\))rule");
+      static const std::regex aMode(R"rule(\nscfa_mode\((\w+) \w+ "[^"]*"([A-Z_\s]*)\))rule");
       for (std::sregex_iterator each(settings.begin(), settings.end(), aMode), end; each != end; ++each) {
         std::istringstream words((*each)[2].str());
         for (std::string word; words >> word;) {

@@ -40,9 +40,9 @@ Which combination exists stands in [one table](../../cmake/settings/parts.cmake)
 | Recorded profile used ² | no | yes | no |
 | The code's own checks (`assert`) | off | off | on |
 | A crash leads to | function, file, line | function | function, file, line, variables |
-| A compiler warning stops the build | no | yes | yes |
+| A compiler warning stops the build | yes | yes | yes |
 
-¹ The tests of `release` leave out ThinLTO. ² Where one is stored: Windows x64 and Linux.
+¹ The C++ tests have one quick build for everybody, that of `dev`, also behind `test release` and on GitHub: what one of them compiled serves the others. On the code that people download they run with `test shipped`. ² Where one is stored: Windows x64 and Linux.
 
 A recorded game that is equal in one kind and differs in the other shows a fault that depends on how the engine is compiled.
 
@@ -59,7 +59,7 @@ A recorded game that is equal in one kind and differs in the other shows a fault
 | `scfa play dev server` | builds the game and its server, and starts a match in which the server runs the simulation | you changed the server, or what a player sees of a server's game. It needs no sign-in and no lobby; `--map` and `--ais` choose the match | as `play`; the game's log names the server's output | `scfa play dev server --map scmp_009 --ais 3` | `play release game` with other players |
 | **Change the engine** | | | | | |
 | `scfa build release` | builds, and starts nothing | only to know whether it compiles: `scfa build dev`; `play` builds by itself | the same folder as `play` | `scfa build release` | `test` |
-| `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-test`, or `-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
+| `scfa test release` | builds the tests and runs them | after each change, with `dev`; before a push `check` runs `release` | `build/<system>-dev`, with the log of the tests | `scfa test release -R sim_math` | `format` |
 | `scfa format` | formats what you changed, as GitHub wants | before each commit | your changed files, laid out; no commit | `scfa format` | `git commit`, then `check` |
 | `scfa check` | runs GitHub's checks here, before you push | before each push; `check --plan` to see what a change reaches, `check --quick` while you work | `build/check-<part>` and logs in `tmp/logs`; the plan in `build/plan` | `scfa check` | `git push` |
 | `scfa hooks` | has git check a change before it pushes, when you ask for that | you want `check --quick` to run at each `git push` | with `install` one file, pre-push, where git reads hooks; `uninstall` deletes it | `scfa hooks install` | `git push` |
@@ -103,7 +103,7 @@ Nothing is ended for you, and there is no limit of time: a test may wait for a n
 |---|---|---|
 | **One file for each command,** `cmake/launch/commands/<command>.cmake`, the same for all systems | what a command does stands in one place; a system that needs something else gets a value in `cmake/launch/systems/<system>.cmake`, not a second copy | add the value to all three files of the systems. `CommandRules.NoneDoesWhatItsNameDoesNotSay` finds the name of a system in a command |
 | **CMake scripts, no other language** | who can build the engine has CMake already, on each system; nothing has to be installed before the first command | a tool in another language is started as a program, like `tools/release/linux/package.sh` |
-| **`dev` and `debug` leave CMake out** when nothing that configure reads changed; every other preset is configured every time | configure takes long, and what `play release`, `test release` and the packages hold is not to depend on a list of what it reads. In doubt CMake runs; `build <dev\|debug> --configure` runs it in any case | change [`configured.cmake`](../../cmake/launch/configured.cmake), and the test `configured` with it |
+| **`dev` and `debug` leave CMake out** when nothing that configure reads changed; every other preset is configured every time | configure takes long, and what `play release`, `test release replays` and the packages hold is not to depend on a list of what it reads. In doubt CMake runs; `build <dev\|debug> --configure` runs it in any case | change [`configured.cmake`](../../cmake/launch/configured.cmake), and the test `configured` with it |
 | **Settings are presets** | an editor, a workflow and a command build with the same settings, because they name the same preset | change [`CMakePresets.json`](../../CMakePresets.json); the command stays as it is |
 | **One way to start a build or the game.** Beside the commands only these scripts stay, each for what no command does: `build.ps1`, `tools/linux/toolchain.sh`, `tools/release/` and `run_tracy.bat` | `build.ps1` builds x86, the map editor and the Tracy build, gives a test build another name and copies into FAF's folder. `toolchain.sh` installs the Linux compiler, also in the workflows. `tools/release/` holds what `release` packs with, publishes, and installs the Mac app. `run_tracy.bat` opens the profiler's window. A second file for the same task gets other settings with time, and nobody knows which one counts | a command that takes over all that a script does; then remove the script in the same pull request. `ScriptRules.NothingInTheRootStartsABuildOrTheGame` finds a new start file beside `build.ps1` |
 | **No time limit, no fixed number of jobs** | a slow computer is not a broken one; the machine's threads and memory decide (`scfa_jobs`). A server that sends nothing for five minutes is no slow work: that silence, not the duration, ends a download ([cmake/ScfaNetwork.cmake](../../cmake/ScfaNetwork.cmake)) | `ScriptRules` finds both, also in the workflow files |

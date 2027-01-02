@@ -1054,7 +1054,7 @@ namespace
          presets.LineOf(configure),
          configure + " builds the tests with ThinLTO",
          "the linker would optimize the engine again in each of the many test programs, which takes hours",
-         "Give the tests a preset with \"SCFA_MODE\": \"TEST\""}
+         "Give the tests a preset with \"SCFA_MODE\": \"DEV\""}
       );
     }
     return breaches;
@@ -1076,7 +1076,10 @@ namespace
     ExpectFound(
       TestsOptimizedAtTheLink,
       Planted(
-        Checkout(), kPresets, "\"configurePreset\": \"macos-arm64-test\"", "\"configurePreset\": \"macos-arm64-play\""
+        Checkout(),
+        kPresets,
+        R"("name": "macos-arm64-dev-tests", "configurePreset": "macos-arm64-dev")",
+        R"("name": "macos-arm64-dev-tests", "configurePreset": "macos-arm64-play")"
       ),
       kPresets,
       "ThinLTO"

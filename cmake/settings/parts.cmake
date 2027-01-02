@@ -27,7 +27,7 @@ scfa_system(MACOS macos-arm64)
 scfa_system(ANDROID android-arm64)
 scfa_makes(WINDOWS X86)
 
-scfa_how(dev "optimized, without optimization across files and without the recorded profile: for daily work")
+scfa_how(dev "optimized, without optimization across files and without the recorded profile: for daily work and for the tests")
 scfa_how(release "optimized, as players get the game")
 scfa_how(debug "not optimized, so slow: to look for a fault")
 scfa_how(memory "finds memory errors while it runs")
@@ -74,7 +74,7 @@ scfa_cells(build headless HOW dev release debug WINDOWS headless LINUX headless 
 scfa_cells(build editor HOW dev release debug WINDOWS scfa_editor ELSE "-- the map editor is a program for Windows")
 scfa_cells(build app HOW dev release debug ELSE "-- scfa package app builds it")
 scfa_cells(build tools HOW dev release debug
-  ELSE "-- no command builds it alone, and scfa test release runs its tests")
+  ELSE "-- no command builds it alone, and scfa test dev runs its tests")
 scfa_cells(build replays scripts HOW dev release debug ELSE "-- nothing is built of it")
 scfa_cells(build game server headless editor tools app replays scripts HOW memory races coverage shipped
   ELSE "${_tests}")
