@@ -545,6 +545,103 @@ namespace
     return breaches;
   }
 
+  /**
+   * A run for a push to `master` that the next push would end. With a merge every few minutes none would ever finish,
+   * and nobody would hear that `master` is broken.
+   */
+  Breaches RunsThatAMergeEnds(
+    const Texts& checkout
+  )
+  {
+    // Only what the newest commit gives counts there: it looks again at every open pull request.
+    constexpr const char* kNewestAlone = ".github/workflows/pr-labels.yml";
+    static const std::regex field(R"(^ *(group|cancel-in-progress): *(.*[^ ]))");
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/") || file == kNewestAlone) {
+        continue;
+      }
+      std::istringstream lines(WithoutComments(text));
+      std::string key; // the one at the left edge, above this line
+      std::string group;
+      bool pushed = false;
+      int number = 0;
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        if (!line.empty() && line.front() != ' ') {
+          key = line.substr(0, line.find(':'));
+        }
+        pushed = pushed || (key == "on" && line.starts_with("  push:"));
+        std::smatch found;
+        if (!std::regex_search(line, found, field)) {
+          continue;
+        }
+        if (found[1] == "group") {
+          group = found[2];
+          continue;
+        }
+        const std::string cancel = found[2];
+        const bool own = group.contains("github.sha") || group.contains("github.run_id");
+        if (pushed && cancel != "false" && cancel != "${{ github.event_name == 'pull_request' }}" && !own) {
+          breaches.push_back(
+            {file,
+             number,
+             "the next merge ends the run of the one before: cancel-in-progress is " + cancel,
+             "while merges come faster than it ends, it never says whether `master` is well",
+             "write cancel-in-progress: ${{ github.event_name == 'pull_request' }}, or a group with github.sha"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    NoMergeEndsTheRunOfTheOneBefore
+  )
+  {
+    ExpectKept(RunsThatAMergeEnds);
+  }
+
+  TEST(
+    CheckRules,
+    NoMergeEndsTheRunOfTheOneBefore_FindsEachForm
+  )
+  {
+    constexpr const char* file = ".github/workflows/planted.yml";
+    const auto with = [&](const std::string& on, const std::string& group, const std::string& cancel) {
+      Texts planted = Checkout();
+      planted[file] = "name: Planted\non:\n" + on +
+        "\npermissions:\n  contents: read\n\nconcurrency:\n  group: " + group + "\n  cancel-in-progress: " + cancel +
+        "\n";
+      return planted;
+    };
+    const auto kept = [&](const Texts& planted) {
+      const Breaches breaches = RunsThatAMergeEnds(planted);
+      EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    };
+    const std::string asked = "  pull_request:\n    paths:\n      - 'src/**'\n";
+    const std::string merged = "  push:\n    branches: [master]\n";
+    const std::string byBranch = "planted-${{ github.event.pull_request.number || github.ref }}";
+    const std::string bySha = "planted-${{ github.event.pull_request.number || github.sha }}";
+    const std::string asOthers = "${{ github.event_name == 'pull_request' }}";
+    for (const std::string& on : {merged, asked + merged, merged + asked}) {
+      SCOPED_TRACE(on);
+      ExpectFound(RunsThatAMergeEnds, with(on, byBranch, "true"), file, "the next merge ends the run");
+      ExpectFound(
+        RunsThatAMergeEnds,
+        with(on, byBranch, "${{ github.event_name != 'schedule' }}"),
+        file,
+        "the next merge ends the run"
+      );
+      kept(with(on, byBranch, asOthers));
+      kept(with(on, byBranch, "false"));
+      kept(with(on, bySha, "true"));
+    }
+    kept(with(asked, byBranch, "true"));
+  }
+
   TEST(
     CheckRules,
     AJobFetchesTheRepositoryBeforeItStartsAFileOfIt
