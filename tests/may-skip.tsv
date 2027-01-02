@@ -51,6 +51,7 @@ OnlineFafUid.ReadsThisComputerAsFafUidDid	all	github	compares with what faf-uid 
 OnlineFafUid.MakesAUniqueIdWithTheBuiltInKey	all	sometimes	only a build with the key makes one
 HostReach.PublicStunServersAnswer	all	github	asks servers of others and the router: SCFA_TEST_NETWORK
 HostReach.TheRouterAnswersAForwardRequest	all	github	asks servers of others and the router: SCFA_TEST_NETWORK
+LinkForward.AsksAndGivesBackWithoutHoldingTheCaller	all	github	asks the router: SCFA_TEST_NETWORK
 HostedGame.RealServerOpensItsLobbyAndEnds	all	github	needs a game server to start: SCFA_HOSTED_SERVER
 RealKeys.*	windows	sometimes	presses real keys, which the window in front gets: it runs with SCFA_KEYS_NEEDED, which windows-commands.yml sets
 ConsoleTrailHook.ProbeLineFromEnvironment	all	sometimes	prints one line for a look by hand: SCFA_TRAIL_PROBE_LINE
