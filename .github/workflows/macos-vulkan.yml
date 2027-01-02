@@ -38,6 +38,7 @@ on:
       - "tests/netlink/**"
       - "tests/shell/Mac*"
       - "tools/testwatch/**"
+      - "tests/may-skip.tsv"
       - "tools/replays/**" # `scfa test <how> replays` builds it on a Mac, too
       - "src/remote/SyncPolicy.*" # with these files of the engine
       - "src/headless/SimProbeReplay.*"

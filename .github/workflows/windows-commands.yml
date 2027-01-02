@@ -20,6 +20,7 @@ on:
       - "tools/sampler/**"
       - "tests/launch/**"
       - "tests/CppText.h"
+      - "tests/may-skip.tsv"
       - "tools/replays/**" # the launch tests compile it, and these files of the engine with it
       - "src/remote/SyncPolicy.*"
       - "src/scfa/core/utils/SharedSetting.h"

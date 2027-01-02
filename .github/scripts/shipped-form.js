@@ -153,6 +153,10 @@ async function verdict(github, repo, run, which) {
   const builds = jobs.filter((job) => which.test(job.name));
   const bad = builds.filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
   if (bad.length > 0) return { good: false, jobs: bad.map((job) => job.name) };
+  const before = jobs.filter((job) => job.conclusion === 'failure' || job.conclusion === 'timed_out');
+  if (builds.length > 0 && before.length > 0 && builds.every((job) => job.conclusion === 'skipped')) { // none could start
+    return { good: false, jobs: before.map((job) => job.name) };
+  }
   return builds.length > 0 && builds.every((job) => job.conclusion === 'success') ? { good: true, jobs: [] } : null;
 }
 
@@ -337,7 +341,7 @@ async function test() {
             listWorkflowRuns: async (/** @type {{ workflow_id: string }} */ { workflow_id: id }) => ({
               data: {
                 workflow_runs: (runs[id] ?? ['success']).map((conclusion, at) => ({
-                  id: Object.keys(WORKFLOWS).indexOf(id) * 100 + at, name: id, conclusion: conclusion === 'plain' ? 'failure' : conclusion, event: 'push', html_url: `run-${at}`, head_sha: `${at}`.repeat(40),
+                  id: Object.keys(WORKFLOWS).indexOf(id) * 100 + at, name: id, conclusion: ['plain', 'unreached'].includes(conclusion) ? 'failure' : conclusion, event: 'push', html_url: `run-${at}`, head_sha: `${at}`.repeat(40),
                 })),
               },
             }),
@@ -354,6 +358,7 @@ async function test() {
           const how = runs[id][run % 100];
           const job = id === 'linux-client.yml' ? 'released-client' : 'build';
           if (how === 'cancelled') return [{ name: job, conclusion: 'cancelled' }];
+          if (how === 'unreached') return [{ name: job, conclusion: 'skipped' }, { name: 'another', conclusion: 'failure' }];
           return [{ name: job, conclusion: how === 'plain' ? 'success' : how }, { name: 'another', conclusion: how === 'plain' ? 'failure' : 'success' }];
         },
       },
@@ -372,6 +377,8 @@ async function test() {
   // A failed test of the plain form is no news about the shipped one, and closes the issue as a green run does.
   assert.deepStrictEqual(await changesOf({ 'linux-client.yml': ['plain', 'success'] }, []), []);
   assert.strictEqual((await changesOf({ 'linux-client.yml': ['cancelled', 'plain', 'failure'] }, [TITLE])).length, 2);
+  // The job before the builds failed, so none of them started.
+  assert((await changesOf({ 'linux-client.yml': ['unreached', 'success'] }, []))[0]?.includes('| linux-client.yml | another |'));
   assert((await changesOf({ 'android-client.yml': ['startup_failure', 'success'] }, []))[0]?.includes('GitHub cannot start the workflow'));
   const closed = await changesOf({ 'linux-client.yml': ['success', 'failure'] }, [TITLE]);
   assert.deepStrictEqual(closed.map((change) => change.split(' ').slice(0, 3).join(' ')), ['comment 1 ', 'update 1 closed']);

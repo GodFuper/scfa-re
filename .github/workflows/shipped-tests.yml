@@ -48,7 +48,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PART: ${{ github.event_name == 'pull_request' && 'headless' || '' }} # the simulation's tests; nothing is all of them
+  PART: ${{ github.event_name == 'pull_request' && 'headless' || 'all' }} # the simulation's tests, or every one
 
 cache-mode: read
 jobs:
@@ -97,7 +97,7 @@ jobs:
       - run: |
           cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
           echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
-      - run: ./scfa test shipped ${PART:+"$PART"}
+      - run: ./scfa test shipped "$PART"
         timeout-minutes: 330 # below GitHub's own six hours, which end a job as cancelled: this one is a failure, and told
 
   windows:
@@ -145,5 +145,5 @@ jobs:
       - run: |
           cmake "-DFOLDER=$RUNNER_TEMP/effects" -P cmake/ScfaStockEffects.cmake
           echo "SCFA_STOCK_FX_DIR=$RUNNER_TEMP/effects" >> "$GITHUB_ENV"
-      - run: ./scfa test shipped ${PART:+"$PART"}
+      - run: ./scfa test shipped "$PART"
         timeout-minutes: 330

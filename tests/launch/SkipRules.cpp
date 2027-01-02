@@ -300,10 +300,20 @@ namespace
     static const std::regex list(R"rx(^( *)(?:- )?path: \|)rx"); // files to keep, which nothing starts
     Breaches breaches;
     for (const auto& [file, text] : texts) {
-      if (
-        !file.starts_with(".github/workflows/") ||
-        file == ".github/workflows/x87-reference.yml" // android-sim.yml starts the same program, with the same list
-      ) {
+      if (!file.starts_with(".github/workflows/")) {
+        continue;
+      }
+      if (file == ".github/workflows/x87-reference.yml") {
+        // android-sim.yml starts scfa_x87_soft_tests with the list. The other one is skipped only without its variable.
+        if (!text.contains("SCFA_X87_CHECKED_BUILD=\"$ARM64\" \"$X64/scfa_x87_workflow_tests\"")) {
+          breaches.push_back(
+            {file,
+             1,
+             "starts scfa_x87_workflow_tests without SCFA_X87_CHECKED_BUILD",
+             "its check of the workflow's own paths would be skipped on every computer",
+             "Set it to the folder of the build for ARM64, in the same line"}
+          );
+        }
         continue;
       }
       std::size_t listed = std::string::npos; // how far in the list stands that this line may belong to
@@ -352,6 +362,85 @@ namespace
          }) {
       ExpectFound(StartsWithoutAJudge, Planted(Checkout(), file, judge, ""), file, "by itself");
     }
+    const std::string reference = ".github/workflows/x87-reference.yml";
+    ExpectFound(
+      StartsWithoutAJudge,
+      Planted(Checkout(), reference, "SCFA_X87_CHECKED_BUILD=\"$ARM64\" ", ""),
+      reference,
+      "without SCFA_X87_CHECKED_BUILD"
+    );
+  }
+
+  /**
+   * Tests that ctest may count as skipped by what they return or print. They are no GoogleTest programs, so
+   * tests/may-skip.tsv has no rows for them.
+   */
+  Breaches SkipsOutsideTheList(
+    const Texts& texts
+  )
+  {
+    static const std::map<std::string, const char*> known{
+      {"dynamic_lights_stock", "the game's effect files, on a computer of our own alone (tests/StockEffects.h)"},
+      {"shadow_filter_stock", "the same"},
+      {"with_pull_requests", "git is older than `with` needs, which the command says too"},
+      {"compiler_cache", "the build has no compiler cache"},
+      {"${name}.${case}",
+       "a GoogleTest program in parts, whose skips are looked up in the list (cmake/ScfaTestParts.cmake)"},
+    };
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (!file.ends_with("CMakeLists.txt") && !file.ends_with(".cmake")) {
+        continue;
+      }
+      for (const Command& command : ReadCMake(file, text)) {
+        const std::string line = " " + Line(command) + " ";
+        if (
+          command.name != "set_tests_properties" ||
+          (!line.contains(" SKIP_RETURN_CODE ") && !line.contains(" SKIP_REGULAR_EXPRESSION "))
+        ) {
+          continue;
+        }
+        for (const Word& word : command.words) {
+          if (word.text == "PROPERTIES") {
+            break;
+          }
+          if (!known.contains(word.text)) {
+            breaches.push_back(
+              {file,
+               command.line,
+               word.text + " may be skipped, and no list says so",
+               "ctest counts it as passed, and nobody looks for it again",
+               "Make it a GoogleTest program, whose skips tests/may-skip.tsv lists, or name it here with the reason"}
+            );
+          }
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    SkipRules,
+    NoOtherTestIsSkippedInSilence
+  )
+  {
+    ExpectKept(SkipsOutsideTheList);
+  }
+
+  TEST(
+    SkipRules,
+    NoOtherTestIsSkippedInSilence_FindsEach
+  )
+  {
+    const std::string file = "tests/launch/CMakeLists.txt";
+    ExpectFound(
+      SkipsOutsideTheList,
+      Planted(
+        Checkout(), file, "set_tests_properties(compiler_cache ", "set_tests_properties(compiler_cache launch_parts "
+      ),
+      file,
+      "launch_parts may be skipped"
+    );
   }
 
   /**
@@ -385,7 +474,7 @@ namespace
              1,
              "a test with the game's effect files does not say that it was skipped",
              "without the files it would count as passed",
-             "GTEST_SKIP() << stock_effects::kNoFolder, or return stock_effects::kSkipped"}
+             "GTEST_SKIP() << stock_effects::kNoFolder, or return stock_effects::Skipped()"}
           );
         }
       }
