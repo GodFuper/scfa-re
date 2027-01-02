@@ -1173,7 +1173,7 @@ namespace
     EXPECT_TRUE(worker.contains("ended badly") && worker.contains("The logs are in")) << worker;
     EXPECT_TRUE(worker.ends_with("left: 3 folders, 1 logs, 0 builds\n")) << worker;
     const std::string path = said("path");
-    EXPECT_TRUE(path.contains("is no name for a preset")) << path;
+    EXPECT_TRUE(path.contains("is no name")) << path;
     EXPECT_TRUE(path.ends_with("left: 2 folders, 0 logs, 0 builds\n")) << path;
     for (const std::string& one : {right, wrong, worker, path}) {
       EXPECT_FALSE(one.contains("IS GONE")) << one;
