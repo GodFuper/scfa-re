@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "9f917276dba4785fd259b27879d54d249034591c",
+  "commit": "2f9d7432a56097890baeff81b7dc0b6eaf6263da",
   "areas": [
     {
       "name": "Interface",
@@ -153,6 +153,13 @@
           "commits": [
             "fb7bca0d7"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "With the Remastered UI look on, the Esc menu has that look too in games started from the FAF client.",
+          "commits": [
+            "86f8325ca"
+          ]
         }
       ]
     },
@@ -256,6 +263,20 @@
           "text": "With day and night on, the sun rises and sets at the horizon, and clouds no longer part round it.",
           "commits": [
             "e040c5e5c"
+          ]
+        },
+        {
+          "type": "fixed",
+          "text": "Ship wrecks that a map places on the sea bed, as on Dual Gap Adaptive, lie there under the water instead of floating at its surface.",
+          "commits": [
+            "d1420b351"
+          ]
+        },
+        {
+          "type": "new",
+          "text": "Options > Video > Contrast has a new step, Softest, for those who find HDR too hard.",
+          "commits": [
+            "2f9d7432a"
           ]
         }
       ]
