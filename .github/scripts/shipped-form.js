@@ -38,6 +38,9 @@ const WORKFLOWS = {
   'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // ALL_TESTS: every test, after merges and at night
   'linux-arm64.yml': /^(tests|package|check-package)$/, // the same on ARM64, and its package. A release does not ask for it
   'windows-arm64.yml': /^tests$/, // nor for this one
+  'net-compat.yml': /^links$/, // a few programs each, for what the optimizer does with them
+  'release-checks.yml': /^setup-windows$/,
+  'x87-reference.yml': /^build$/,
 };
 const ALL_TESTS = 'shipped-tests.yml'; // what a release asks for
 const OLDEST_DAYS = 7; // an older result says nothing about a release of today

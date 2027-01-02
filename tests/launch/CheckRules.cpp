@@ -642,6 +642,101 @@ namespace
     kept(with(asked, byBranch, "true"));
   }
 
+  constexpr const char* kShippedForm = ".github/scripts/shipped-form.js";
+
+  /**
+   * A workflow that builds the form that people get on `master`, and whose failure opens no issue. The list of those
+   * that do is WORKFLOWS in shipped-form.js, whose own test holds it to what shipped-form.yml listens to.
+   */
+  Breaches BuildsOfTheShippedFormThatNobodyWatches(
+    const Texts& checkout
+  )
+  {
+    static const std::regex builds(
+      R"((?:--preset|PRESET:) +[^\n]*-release(?![\w-])|scfa(?:\.cmd)? (?:test shipped|package (?:game|app)))"
+    );
+    static const std::regex starts(R"(^  (?:push|schedule):)");
+    const std::string& script = checkout.at(kShippedForm);
+    const std::size_t begin = script.find("const WORKFLOWS = {");
+    const std::string watched =
+      begin == std::string::npos ? "" : script.substr(begin, script.find("\n};", begin) - begin);
+    Breaches breaches;
+    for (const auto& [file, text] : checkout) {
+      if (!file.starts_with(".github/workflows/") || watched.contains("'" + file.substr(18) + "': /")) {
+        continue;
+      }
+      std::istringstream lines(WithoutComments(text));
+      std::string key; // the one at the left edge, above this line
+      bool byItself = false;
+      int number = 0;
+      for (std::string line; std::getline(lines, line);) {
+        ++number;
+        if (!line.empty() && line.front() != ' ') {
+          key = line.substr(0, line.find(':'));
+        }
+        byItself = byItself || (key == "on" && std::regex_search(line, starts));
+        if (byItself && std::regex_search(line, builds)) {
+          breaches.push_back(
+            {file,
+             number,
+             "builds the form that people get on `master`, and nobody hears when that fails",
+             "the next release could not be made, and the author of the change saw a green pull request",
+             "add it with its job to WORKFLOWS in .github/scripts/shipped-form.js and its name to shipped-form.yml"}
+          );
+          break;
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    CheckRules,
+    EachBuildOfTheShippedFormIsWatched
+  )
+  {
+    ExpectKept(BuildsOfTheShippedFormThatNobodyWatches);
+  }
+
+  TEST(
+    CheckRules,
+    EachBuildOfTheShippedFormIsWatched_FindsEachOther
+  )
+  {
+    constexpr const char* file = ".github/workflows/planted.yml";
+    const auto with = [&](const std::string& on, const std::string& command) {
+      Texts planted = Checkout();
+      planted[file] = "name: Planted\non:\n" + on + "jobs:\n  one:\n    steps:\n      - run: " + command + "\n";
+      return planted;
+    };
+    const auto kept = [&](const Texts& planted) {
+      const Breaches breaches = BuildsOfTheShippedFormThatNobodyWatches(planted);
+      EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+    };
+    const std::string merged = "  push:\n    branches: [master]\n";
+    const std::string nightly = "  schedule:\n    - cron: '15 2 * * *'\n";
+    for (const std::string command :
+         {"cmake --preset linux-clang-x64-release",
+          "cmake --build --preset clang-x86-release --target scfa_launch_tests",
+          "cmake --preset android-${{ matrix.abi }}-release -DSCFA_ANDROID_STATIC_EXECUTABLES=ON",
+          "./scfa test shipped -R lua",
+          "./scfa.cmd package game --target windows-x64"}) {
+      SCOPED_TRACE(command);
+      ExpectFound(BuildsOfTheShippedFormThatNobodyWatches, with(merged, command), file, "nobody hears");
+      ExpectFound(BuildsOfTheShippedFormThatNobodyWatches, with(nightly, command), file, "nobody hears");
+      kept(with("  pull_request:\n", command));
+      kept(with("  workflow_dispatch:\n", command));
+    }
+    kept(with(merged, "cmake --preset linux-clang-x64-release-plain"));
+    kept(with(merged, "./scfa test release"));
+    ExpectFound(
+      BuildsOfTheShippedFormThatNobodyWatches,
+      Planted(Checkout(), kShippedForm, "  'net-compat.yml': /", "  // 'net-compat': /"),
+      ".github/workflows/net-compat.yml",
+      "nobody hears"
+    );
+  }
+
   TEST(
     CheckRules,
     AJobFetchesTheRepositoryBeforeItStartsAFileOfIt

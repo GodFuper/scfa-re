@@ -159,6 +159,7 @@ namespace rules
             ".github/zizmor.yml",
             ".github/scripts/pr-labels.js",
             ".github/scripts/pr-sim-impact.js",
+            ".github/scripts/shipped-form.js",
             "tools/release/Release.cmake",
             "tools/fa-lua/Refresh.cmake",
             "tools/coverage/Report.cmake",
