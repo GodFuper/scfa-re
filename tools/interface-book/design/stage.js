@@ -61,10 +61,18 @@ function boxOf(root, hits) {
 const plain = s => String(s).slice(0, 200).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const valueOf = (p, v) => v === undefined ? (typeof p.is === 'string' && !p.of ? plain(p.is) : p.is) : p.of ? (p.of.includes(v) ? v : p.is) : p.to ? (Number.isFinite(+v) ? Math.min(p.to[1], Math.max(p.to[0], +v)) : p.is) : typeof p.is === 'boolean' ? v === true : plain(v);
 
-let partsMade = 0;
+let partsMade = (+location.search.slice(1) || 0) * 1000; // each load of the stage has names of its own
+// Markup whose names are its own, so that many can stand on a page.
+function ownNames(markup) {
+  const name = `p${++partsMade}-`;
+  return markup.replace(/(?<![-\w])id="([^"]+)"/g, `id="${name}$1"`).replace(/url\((&quot;)?#([^)&]+)(&quot;)?\)/g, `url(#${name}$2)`).replace(/href="#([^"]+)"/g, `href="#${name}$1"`);
+}
 const Stage = window.Stage = {
-  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: SCREEN_STATES[id] || [], file: IN_GAME[id], leads: LINKS.leads[id] || {} })) })),
+  screens: () => LISTG.map(([name, items]) => ({ name, screens: items.map(([id, label, state]) => ({ id, name: label, state, note: SCR[id]?.note || '', states: statesOf(id), pairs: pairsOf(id), file: IN_GAME[id], leads: LINKS.leads[id] || {} })) })),
   map: () => mapOf(MAP),
+  // The states of a screen by their kinds, with the words that each choice leads to from `words`; and the words as they stand there.
+  states: (screen, words) => stateMenu(screen, words),
+  words: (screen, words) => wordsOfState(chosenOf(screen, words)),
   // Opens a screen as it starts in the game, or as the words of the stage's address have set it. What was clicked before
   // stays in the page, so the book loads the stage again for each screen that it opens.
   show(screen, faction, words) {
@@ -84,6 +92,8 @@ const Stage = window.Stage = {
     PNS.lay = h <= 800 ? 's720' : 'full'; PNS.drop = false; PNS.ls = null;
     render();
   },
+  // The whole screen as it stands, as markup for another page.
+  picture: () => ({ view: [...V.vb], svg: ownNames(svg.innerHTML) }),
   still(yes) { document.documentElement.classList.toggle('still', yes); },
   faction(faction) { V.fac = faction; render(); },
   parts: () => PARTS.map(({ draw, use, ...rest }) => ({ ...rest, screens: LINKS.parts[rest.id] || [], code: String(draw).replace(/^\(?p?\)?\s*=>\s*/, '') })),
@@ -118,9 +128,9 @@ const Stage = window.Stage = {
       const press = $('#press'); press.innerHTML = `<g>${drawn}</g>`;
       const pad = part.pad ?? 12, [x, y, w, h] = part.box || boxOf(press.firstElementChild);
       press.innerHTML = '';
-      const view = [x - pad, y - pad, w + 2 * pad, h + 2 * pad].map(v => Math.round(v * 10) / 10), name = `p${++partsMade}-`;
+      const view = [x - pad, y - pad, w + 2 * pad, h + 2 * pad].map(v => Math.round(v * 10) / 10);
       const all = `<defs>${stageDefs().replaceAll('x="-200" y="-200" width="2400" height="1600"', `x="${view[0]}" y="${view[1]}" width="${view[2]}" height="${view[3]}"`)}</defs>${drawn}`;
-      return { view, svg: all.replace(/(?<![-\w])id="([^"]+)"/g, `id="${name}$1"`).replace(/url\(#([^)]+)\)/g, `url(#${name}$1)`).replace(/href="#([^"]+)"/g, `href="#${name}$1"`) };
+      return { view, svg: ownNames(all) };
     } finally { [T, V.fac, LN.M, LN.K, FIELD.on] = kept; }
   },
 };

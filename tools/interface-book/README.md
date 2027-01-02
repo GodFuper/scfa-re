@@ -15,10 +15,10 @@ Open the address it prints. There is nothing to install: the book is plain scrip
 | Library | Each part alone, and it works there: click it, drag its slider, write into its field. Beside it its switches, under it how it looks under the pointer and pressed, each of its choices, all four factions, the screens it is on, and the call that draws it |
 | Foundations | The colours of each faction's light, metal and glass, type, signs, and how long each movement takes |
 | Screen map | Every screen and window as a tree from the launcher on, to drag, zoom and unfold: what is in the game, what is only drawn, and what the game has that is still to draw here. The eye opens one, and the one under the pointer shows where its buttons lead |
-| A screen | The screen on one of 18 displays, as it opens or in another of its states (the room as a guest or an observer, the launcher's pages, sixteen places, a window that is open). It works as in the game, with made-up data: fields take words, searches and filters find, lists sort, sliders move, a unit gets orders and builds, players answer. Its buttons lead on to the next screen. Under it: its parts, where it leads and where one comes from. Zoom from 25 to 300 %, or as large as on a real display of that kind once you have said how many inches your own screen has |
+| A screen | The screen on one of 18 displays, as it opens or in another of its states. Those stand under its name in the list, by their kinds: who is looking, how many places, which page, what is open. One of each kind go together, such as a guest in a room of sixteen; *All side by side* shows every state of the screen at once. It works as in the game, with made-up data: fields take words, searches and filters find, lists sort, sliders move, a unit gets orders and builds, players answer. Its buttons lead on to the next screen. Under it: its parts, where it leads and where one comes from. Zoom from 25 to 300 %, or as large as on a real display of that kind once you have said how many inches your own screen has |
 | Checks | Opens every screen and state on the chosen display and measures it: words that are cut, lie over other words, leave the screen or are too small, buttons that are too small or covered, and what lies behind a phone's camera |
 
-The address holds everything that is chosen around a part or screen: its switches or state, faction and display. So a link shows someone else the same. What is done inside a screen afterwards isn't in the address, and is gone when the screen is opened again. When a state is worth a link, give it a line in `design/states.js`.
+The address holds everything that is chosen around a part or screen: its switches or state, faction and display. So a link shows someone else the same. What is done inside a screen afterwards isn't in the address, and is gone when the screen is opened again. When a state is worth a link, give it a line in `design/states.js`, under its kind.
 
 ## Pictures
 
@@ -42,13 +42,13 @@ A picture's file has the name that the design asks for: `u_uel0401.png` for a un
 | `design/parts.js` | The library's list. A new part gets a line here |
 | `design/screens-table.js`, `LISTG` in `design/flow.js` | The screens, and the screen map with how far the game has each |
 | `design/map.js` | What stands under what on the screen map |
-| `design/states.js` | The states that a screen can be opened in |
+| `design/states.js` | The states that a screen can be opened in, by their kinds, and which of them don't go together |
 | `design/links.js` | What leads where and which parts a screen has. `check.js --write` writes it, from pressing the buttons |
 | `design/in-game.js` | The game's file for each screen that it has, and the game's pages and windows that aren't drawn here |
 | `design/art.js` | The stand-ins for pictures |
 | `design/data/` | Units, maps and patch notes that the screens show |
 | `book/` | The book around it. It knows the design only through `Stage` in `design/stage.js` |
-| `check.js` | Draws every screen and part for every faction without a browser, presses the buttons, writes into the fields, and fails for a button that does nothing, a field that doesn't show its words, a missing value, markup that doesn't close, a script that stops, a state that changes nothing, a screen that isn't on the map, a screen of the game whose file is gone or a faction's colour that isn't the game's |
+| `check.js` | Draws every screen and part for every faction without a browser, presses the buttons, writes into the fields, and fails for a button that does nothing, a field that doesn't show its words, a missing value, markup that doesn't close, a script that stops, a state that changes nothing, alone or beside another, a screen that isn't on the map, a screen of the game whose file is gone or a faction's colour that isn't the game's |
 
 `stage.html#lobby/aeon` opens one screen alone. Words after the faction set its state, such as `stage.html#lobby/uef/guest` for a player who isn't the host; the comment at the end of each file in `design/` lists its words.
 

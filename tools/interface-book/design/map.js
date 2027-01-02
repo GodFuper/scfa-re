@@ -34,17 +34,17 @@ const MAP = ['launcher', '', [
   ['launcher/acct', 'Your name', [['launcher/profile', 'Your profile'], ['launcher/profilewindow', 'Manage profiles']]],
   ['launcher/srv', 'The server’s name'], ['launcher/bell', 'The bell'], ['launcher/bug', 'The beetle'], ['launcher/downloads', 'The download in the status line'],
   ['*Back after a crash', 'The launcher starts again', [['rejoin'], ['rejoinkept', 'Later'], ['fafreturn', 'In the FAF client']]],
-  ['*Its looks', 'Settings', [['launcher/modern'], ['launcher/modern/list'], ['launcher/classic', 'The Classic look'], ['launcher/softwarerenderer', 'No graphics card']]],
+  ['*Its looks', 'Settings', [['launcher/modern'], ['launcher/classic', 'The Classic look'], ['launcher/softwarerenderer', 'No graphics card']]],
 ]];
 // The launcher's own pages: states of its screen here, pages in the game.
 const MAP_PAGES = ['mm', 'lan', 'tr', 'chat', 'lb', 'rp', 'vault', 'vault/vt1', 'units', 'set', 'news', 'bug'];
 // Each item with its name, where it opens, and how far it is.
 function mapOf([key, by = '', under = []], from = 'launcher', placed = mapPlaced()) {
-  const [id, ...words] = key.split('/'), entry = LISTG.flatMap(g => g[1]).find(s => s[0] === id), state = words.length && (SCREEN_STATES[id] || []).find(([w]) => w === words.join('/'));
+  const [id, ...words] = key.split('/'), entry = LISTG.flatMap(g => g[1]).find(s => s[0] === id), state = words.length && statesOf(id).find(([w]) => w === words.join('/'));
   const undrawn = words.length && !state && NOT_DRAWN.find(m => m.file.endsWith(`/ui/${key}.lua`)), screen = !words.length && entry ? id : from;
-  const below = under.map(u => mapOf(u, screen, placed)), rest = screen === key ? (SCREEN_STATES[id] || []).filter(([w]) => !placed.has(`${id}/${w}`)) : [];
+  const below = under.map(u => mapOf(u, screen, placed)), rest = screen === key ? statesOf(id).filter(([w]) => !placed.has(`${id}/${w}`)) : [];
   const states = rest.map(([w, name]) => ({ key: `${id}/${w}`, kind: 'state', name, by: '', screen: id, state: w, under: [] }));
-  if (states.length) below.push({ key: `${id}/*`, kind: 'branch', name: states.length > 1 ? `${states.length} states` : 'A state', by: 'Chosen above the screen', screen: id, state: '', under: states });
+  if (states.length) below.push({ key: `${id}/*`, kind: 'branch', name: states.length > 1 ? `${states.length} states` : 'A state', by: 'Chosen under it in the list', screen: id, state: '', under: states });
   if (key[0] === '*') return { key, kind: 'branch', name: key.slice(1), by, screen: from, state: '', under: below };
   if (undrawn) return { key, kind: 'undrawn', name: undrawn.name.replace(/^Launcher: ./, s => s.slice(-1).toUpperCase()), by, file: undrawn.file, under: below };
   if (state) return { key, kind: id === 'launcher' && MAP_PAGES.includes(state[0]) ? 'screen' : 'state', far: 1, name: state[1], by, screen: id, state: state[0], under: below };

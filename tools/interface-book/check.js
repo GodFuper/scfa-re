@@ -62,7 +62,7 @@ function load(hash = '') {
     head: element(), body: element(), hidden: true, fonts: { ready: new Promise(() => {}), load: () => new Promise(() => {}) },
   });
   const world = {
-    document, console, location: { hash, origin: '' }, navigator: { clipboard: { writeText() { acted++; } } }, open() { acted++; }, performance, innerWidth: 1920, innerHeight: 1080,
+    document, console, location: { hash, origin: '', search: '' }, navigator: { clipboard: { writeText() { acted++; } } }, open() { acted++; }, performance, innerWidth: 1920, innerHeight: 1080,
     addEventListener(kind, listener) { if (kind === 'pointerup') heard.push(listener); }, setInterval() {}, setTimeout(run) { later.push(run); }, clearTimeout() {}, clearInterval() {}, requestAnimationFrame() {}, matchMedia: () => ({ matches: true, addEventListener() {} }),
   };
   world.window = world; world.parent = world; world.globalThis = world;
@@ -103,19 +103,19 @@ const { ask, stage } = first;
 const factions = ask('kit', 'Object.keys(F)'), screens = ask('the list of screens', 'Stage.screens()') || [], parts = ask('the library', 'Stage.parts()') || [];
 for (const part of parts) { const name = drawnBy(part); if (!name) fault(`part ${part.id}`, 'its code names no function that draws it'); else if (!name.startsWith('LN.')) { if (by[name]) fault(`part ${part.id}`, `${name} draws the part ${by[name]} already`); by[name] = part.id; } partOf[part.id] = new Set(); }
 by.unitviewVet = 'unit-view';
-let drawn = 0, states = 0, clicks = 0, fields = 0;
+let drawn = 0, states = 0, pairs = 0, clicks = 0, fields = 0;
 // Which buttons changed something, by screen: a button that never does is one that nobody made yet. These few are right to
 // do nothing when a screen opens, each for the reason given.
 const moves = {}, RESTS = { mmr: 'the minimap has its size', mmz: 'it is dragged', eng: 'the engineer is selected', o_stop: 'nobody has an order', ln_send: 'nothing is written', rj_sel: 'the only game is chosen', 'objhud m_team': 'a mission has no scoreboard to colour', fxb: 'a picture of the window effect', pr_ACU: 'it is the chosen one', w_ne_: 'it opens the field beside it' };
 const sortOf = id => /^[a-z]+_[a-z]+_/.exec(id)?.[0] ?? id.replace(/\d+/g, '');
 const unlit = svg => svg.replace(/class="b on"/g, 'class="b"'); // that it lights up is not enough
 // One screen as it opens, or in one of its states, which has to show something else.
-function checkScreen({ id, state, file, words }) {
+function checkScreen({ id, state, file, words, pair }) {
   if (!words && (state === 1) !== !!file) fault(`screen ${id}`, file ? `the map doesn't call it in the game, and in-game.js has ${file}` : 'the map calls it in the game, and in-game.js has no file for it');
-  const name = `screen ${id}${words && `, ${words}`}`; states += words ? 1 : 0;
+  const name = `screen ${id}${words && `, ${words}`}`; pair ? pairs++ : states += words ? 1 : 0;
   const begin = () => { try { return load(`#${id}/uef${words && `/${words}`}`); } catch (error) { fault(name, `it stops while it loads: ${String(error.stack).split('\n').slice(0, 3).join(' ')}`); } };
   const page = begin(); let plain = ''; if (!page) return;
-  for (const faction of factions) {
+  for (const faction of pair ? factions.slice(0, 1) : factions) {
     const where = `${name}, ${faction}`;
     page.stage.innerHTML = ''; page.ask(where, `Stage.show('${id}', '${faction}', '${words}')`); drawn++;
     const svg = page.stage.innerHTML;
@@ -126,6 +126,15 @@ function checkScreen({ id, state, file, words }) {
     if (!words) continue;
     const start = load(`#${id}/uef`); start.ask(where, `Stage.show('${id}', '${faction}', '')`); plain = start.stage.innerHTML;
     if (still(svg) === still(plain)) fault(where, 'it looks as the screen does without this state');
+  }
+  // Of two states together each has to show. Their buttons are pressed in each by itself.
+  if (pair) {
+    const still = text => text.replace(/\d+(\.\d+)?/g, '0'), both = still(page.stage.innerHTML);
+    for (const one of page.ask(name, `chosenOf('${id}', '${words}').filter(Boolean).map(c => c.words)`)) {
+      const alone = load(`#${id}/uef/${one}`); alone.ask(name, `Stage.show('${id}', 'uef', '${one}')`);
+      if (still(alone.stage.innerHTML) === both) fault(name, `it looks as ${one} does alone`);
+    }
+    return;
   }
   // Each button of it, one after the other as a person would; of a numbered row the first and the last.
   const buttonsOf = svg => new Map([...svg.matchAll(/<g class="b[ "][^>]*>/g)].map(([tag]) => Object.fromEntries([...tag.matchAll(/data-(\w+)="([^"]*)"/g)].map(([, k, v]) => [k, v]))).filter(data => data.id).map(data => [JSON.stringify(data), data]));
@@ -159,9 +168,9 @@ function checkScreen({ id, state, file, words }) {
   }
 }
 // A few threads take one after the other, as each of them is a page of its own.
-const list = screens.flatMap(g => g.screens).flatMap(screen => [[''], ...screen.states].map(([words]) => ({ ...screen, words })));
+const list = screens.flatMap(g => g.screens).flatMap(screen => [[''], ...screen.states].map(([words]) => ({ ...screen, words })).concat(screen.pairs.map(words => ({ ...screen, words, pair: true }))));
 if (!isMainThread) {
-  parentPort.on('message', at => { checkScreen(list[at]); parentPort.postMessage({ at, faults: faults.splice(0), drawn, states, clicks, fields, leads, partOf, moves }); drawn = states = clicks = fields = 0; });
+  parentPort.on('message', at => { checkScreen(list[at]); parentPort.postMessage({ at, faults: faults.splice(0), drawn, states, pairs, clicks, fields, leads, partOf, moves }); drawn = states = pairs = clicks = fields = 0; });
   parentPort.postMessage({});
   return;
 }
@@ -231,7 +240,7 @@ for (const faction of Object.keys(colours)) {
 }
 (async () => {
 await screensDone;
-for (const said of told) { faults.push(...said.faults); drawn += said.drawn; states += said.states; clicks += said.clicks; fields += said.fields; for (const k in said.moves) moves[k] ||= said.moves[k]; }
+for (const said of told) { faults.push(...said.faults); drawn += said.drawn; states += said.states; pairs += said.pairs; clicks += said.clicks; fields += said.fields; for (const k in said.moves) moves[k] ||= said.moves[k]; }
 for (const k in moves) if (!moves[k] && !RESTS[k] && !RESTS[k.split(' ')[1]]) fault('a button that does nothing', moves[k + '?']);
 // A thread tells all it has seen so far, so the order of the screens decides which words stay.
 for (const said of told) { for (const from in said.leads) leads[from] = { ...said.leads[from], ...leads[from] }; for (const part in said.partOf) for (const id of said.partOf[part]) partOf[part].add(id); }
@@ -247,6 +256,6 @@ else if (fs.readFileSync(here(LINKS), 'utf8').replace(/\r/g, '') !== made) fault
 const ids = parts.map(p => p.id); ids.filter((id, i) => ids.indexOf(id) !== i).forEach(id => fault('the library', `two parts are called ${id}`));
 for (const line of faults.slice(0, 40)) console.error(line);
 if (faults.length > 40) console.error(`... and ${faults.length - 40} more`);
-console.log(`${drawn} pictures of ${screens.reduce((sum, g) => sum + g.screens.length, 0)} screens, ${states} states of them and ${parts.length} parts, ${clicks} clicks, ${fields} fields written into, ${used} uses of a part, ${faults.length} faults`);
+console.log(`${drawn} pictures of ${screens.reduce((sum, g) => sum + g.screens.length, 0)} screens, ${states} states of them, ${pairs} pairs of states and ${parts.length} parts, ${clicks} clicks, ${fields} fields written into, ${used} uses of a part, ${faults.length} faults`);
 process.exit(faults.length ? 1 : 0);
 })();

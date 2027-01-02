@@ -1,6 +1,6 @@
 // The book: pages around the stage. What is shown is all in the address, so a link opens exactly the same thing:
-//   #/library   #/part/<id>?w=300   #/foundations   #/screens   #/screen/<id>   #/checks
-//   and for each of them faction, display, zoom, still, marks; for a screen also state, one of those it can be opened in;
+//   #/library   #/part/<id>?w=300   #/foundations   #/screens   #/screen/<id>   #/states/<id>   #/checks
+//   and for each of them faction, display, zoom, still, marks; for a screen also state, the words of those it is opened in;
 //   for the screen map only, which shows those that are in the game (1), only drawn (0) or still to draw (undrawn).
 // What is clicked inside a screen afterwards isn't in the address, only the screen that it led to.
 const $ = s => document.querySelector(s), frame = $('#stage');
@@ -44,15 +44,22 @@ const own = () => Object.fromEntries(Object.entries(at.set).filter(([k]) => !(k 
 const change = set => { history.replaceState(null, '', address(at.page, at.id, { ...own(), ...set })); show(); };
 const display = () => DISPLAYS.find(d => d.id === at.set.display);
 const screenOf = id => groups.flatMap(g => g.screens).find(s => s.id === id), nameOf = id => screenOf(id)?.name;
-const state = () => screenOf(at.id)?.states.find(([words]) => words === at.set.state)?.[0] || '';
+const state = () => at.set.state && screenOf(at.id) ? Stage.words(at.id, at.set.state) : '';
+const many = n => n === 1 ? '1 state' : `${n} states`;
 
 // ---- the bar and the list of pages ----
 function bar() {
   const d = display(), screen = at.page === 'screen', pick = (key, items) => `<div class="choice" role="group">${items.map(([v, t]) => `<button data-set="${key}" data-to="${v}" aria-pressed="${at.set[key] === v}">${t}</button>`).join('')}</div>`;
   $('#bar').innerHTML = `<b>Interface book</b>` + pick('faction', Object.entries(FACTIONS).map(([k, t]) => [k, `<i style="background:${{ uef: '#8ed3de', cybran: '#ff2a1c', aeon: '#86e62a', seraphim: '#eebf3a' }[k]}"></i>${t}`])) +
-    `<div class="tools">` + (screen && screenOf(at.id).states.length ? `<label class="field">State <select data-set="state"><option value="">As it opens</option>${screenOf(at.id).states.map(([words, name]) => `<option value="${words}" ${words === state() ? 'selected' : ''}>${escape(name)}</option>`).join('')}</select></label>` : '') + (screen || at.page === 'checks' ? `<label class="field">Display <select data-set="display">${[...new Set(DISPLAYS.map(q => q.kind))].map(kind => `<optgroup label="${kind}">${DISPLAYS.filter(q => q.kind === kind).map(q => `<option value="${q.id}" ${q === d ? 'selected' : ''}>${q.name}, ${q.w} x ${q.h}</option>`).join('')}</optgroup>`).join('')}</select></label>` : '') +
+    `<div class="tools">` + (screen || at.page === 'checks' || at.page === 'states' ? `<label class="field">Display <select data-set="display">${[...new Set(DISPLAYS.map(q => q.kind))].map(kind => `<optgroup label="${kind}">${DISPLAYS.filter(q => q.kind === kind).map(q => `<option value="${q.id}" ${q === d ? 'selected' : ''}>${q.name}, ${q.w} x ${q.h}</option>`).join('')}</optgroup>`).join('')}</select></label>` : '') +
     (screen ? pick('zoom', ZOOMS) + (at.set.zoom === 'real' ? `<label class="field">Your screen <input type="number" id="inches" min="4" max="120" step="0.1" value="${mine()}"> inches</label>` : `<label class="field" title="Zoom"><input type="range" id="zoom" aria-label="Zoom" min="${ZOOM[0]}" max="${ZOOM[1]}" step="5"><output></output></label>`) + `<button class="plain" data-do="marks" aria-pressed="${!!at.set.marks}">${at.set.marks ? 'Hide checks' : 'Check'}</button><button class="plain" data-do="full">Full screen</button>` : '') +
     `<button class="plain" data-do="still">${at.set.still ? 'Play motion' : 'Stop motion'}</button></div>`;
+}
+// Under the open screen in the list: its states by their kinds. A choice keeps those of the other kinds.
+function stateList(screen) {
+  const now = at.page === 'screen' ? state() : null;
+  return `<div class="kinds"><a class="all" href="${address('states', screen.id)}" ${at.page === 'states' ? 'aria-current="page"' : ''}>All side by side</a>` + Stage.states(screen.id, now || '').map(kind => `<h3>${escape(kind.name)}</h3><div>${kind.choices.map(c =>
+    `<a href="${address('screen', screen.id, c.words ? { state: c.words } : {})}" ${now !== null && c.on ? 'aria-current="true"' : ''}>${escape(c.name)}</a>`).join('')}</div>`).join('') + '</div>';
 }
 let sought = '';
 function side() {
@@ -61,7 +68,7 @@ function side() {
   const pages = [['library', 'Library'], ['foundations', 'Foundations'], ['screens', 'Screen map'], ['checks', 'Checks']].filter(([, n]) => hit(n));
   const of = [...new Set(parts.map(p => p.group))].map(g => [g, parts.filter(p => p.group === g && hit(p.name, g, p.about))]).filter(([, l]) => l.length);
   const shown = groups.map(g => [g.name, g.screens.filter(s => hit(s.name, g.name, s.id))]).filter(([, l]) => l.length);
-  const list = pages.map(([p, n]) => link(p, '', n)).join('') + shown.map(([g, l]) => `<h2>Screens: ${escape(g)}</h2>` + l.map(s => link('screen', s.id, s.name, ['<small>planned</small>', '', '<small>partly</small>', '<small>in review</small>'][s.state])).join('')).join('') +
+  const list = pages.map(([p, n]) => link(p, '', n)).join('') + shown.map(([g, l]) => `<h2>Screens: ${escape(g)}</h2>` + l.map(s => link('screen', s.id, s.name, `<small>${[['planned', '', 'partly', 'in review'][s.state], s.states.length && many(s.states.length)].filter(Boolean).join(', ')}</small>`) + (s.id === at.id && /^(screen|states)$/.test(at.page) && s.states.length ? stateList(s) : '')).join('')).join('') +
     of.map(([g, l]) => `<h2>Parts: ${escape(g)}</h2>` + l.map(p => link('part', p.id, p.name)).join('')).join('');
   if (!$('#side input')) { $('#side').innerHTML = '<input type="search" placeholder="Find a part or screen  ( / )" aria-label="Find a part or screen"><div></div>'; $('#side input').oninput = e => { sought = e.target.value.trim(); side(); }; }
   $('#side div').innerHTML = list || `<p>Nothing is called “${escape(sought)}”.</p>`;
@@ -223,6 +230,24 @@ async function screenPage() {
   place(); // once more, now that the note has its height
 }
 
+// ---- every state of a screen side by side ----
+// The stage draws one after the other, and hands out each as a picture.
+function statesPage() {
+  const screen = screenOf(at.id), d = display();
+  const figure = (name, words) => `<figure><a href="${address('screen', screen.id, words ? { state: words } : {})}" data-words="${words}" style="aspect-ratio:${d.w}/${d.h}" aria-label="Open: ${escape(name)}"></a><figcaption>${escape(name)}</figcaption></figure>`;
+  return `<h1>${escape(screen.name)}: every state</h1><p>On ${escape(d.name)}, in the light of ${FACTIONS[at.set.faction]}. A click opens one. States of different kinds also go together: choose them in the list at the left.</p>` +
+    `<div class="all still">${figure('As it opens', '')}</div>` + Stage.states(screen.id, '').map(kind => `<h2>${escape(kind.name)}</h2><div class="all still">${kind.choices.filter(c => c.words).map(c => figure(c.name, c.words)).join('')}</div>`).join('');
+}
+async function drawStates() {
+  const mine = ++turn, d = display(), { id, set: { faction } } = at; stands = 'states';
+  Object.assign(frame.style, { width: d.w + 'px', height: d.h + 'px', transform: 'none' }); // what it measures needs its size
+  for (const to of document.querySelectorAll('.all a')) {
+    await fresh(id, faction, to.dataset.words); await frame.contentDocument.fonts.ready; if (mine !== turn) return;
+    Stage.still(true); Stage.display(d.w, d.h, d.touch); Stage.show(id, faction, to.dataset.words);
+    const { view, svg } = Stage.picture(); to.innerHTML = `<svg viewBox="${view.join(' ')}" aria-hidden="true">${svg}</svg>`;
+  }
+}
+
 // ---- the checks over every screen ----
 // Without its font the words have other widths, and what is measured isn't what people see.
 const hasFont = () => [...frame.contentDocument.fonts].some(f => /Exo 2/.test(f.family) && f.status === 'loaded');
@@ -260,15 +285,16 @@ function show() {
   const before = at; at = read(); turn++;
   const part = parts.find(p => p.id === at.id), moved = before.page !== at.page || before.id !== at.id;
   wrote(); use.last = ''; if (moved && use.touched) { use.touched = false; stands ||= 'part'; } // the stage it leaves was clicked in
-  if ((at.page === 'part' && !part) || (at.page === 'screen' && !nameOf(at.id)) || !['library', 'part', 'foundations', 'screens', 'screen', 'checks'].includes(at.page)) { location.replace('#/library'); return; }
+  if ((at.page === 'part' && !part) || (at.page === 'screen' && !nameOf(at.id)) || (at.page === 'states' && !screenOf(at.id)?.states.length) || !['library', 'part', 'foundations', 'screens', 'screen', 'states', 'checks'].includes(at.page)) { location.replace('#/library'); return; }
   document.documentElement.dataset.faction = at.set.faction; document.documentElement.classList.toggle('still', !!at.set.still);
   document.body.classList.toggle('screen', at.page === 'screen'); document.body.classList.toggle('mapped', at.page === 'screens');
   if (at.page !== 'screen' && stands) { stands = ''; $('#page').scrollTop = 0; fresh('launcher', at.set.faction).then(() => { if (at.page !== 'screen') show(); }); return; } // parts are drawn from a stage nobody clicked in
-  document.title = `${at.page === 'part' ? part.name : at.page === 'screen' ? nameOf(at.id) : { library: 'Library', foundations: 'Foundations', screens: 'Screen map', checks: 'Checks' }[at.page]} - Interface book`;
+  document.title = `${at.page === 'part' ? part.name : at.page === 'screen' ? nameOf(at.id) : at.page === 'states' ? `${nameOf(at.id)}: every state` : { library: 'Library', foundations: 'Foundations', screens: 'Screen map', checks: 'Checks' }[at.page]} - Interface book`;
   Stage.still(!!at.set.still);
   bar(); side();
   if (at.page === 'screen') return screenPage();
-  $('#page').innerHTML = { library, part: () => partPage(part), foundations, screens: mapPage, checks: checksPage }[at.page]();
+  $('#page').innerHTML = { library, part: () => partPage(part), foundations, screens: mapPage, states: statesPage, checks: checksPage }[at.page]();
+  if (at.page === 'states') drawStates();
   if (at.page === 'screens') mapShown(before.set.only !== at.set.only && 'filter');
   if (moved) $('#page').scrollTop = 0;
 }
@@ -298,7 +324,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.body.classList.remove('full'); place(); });
 addEventListener('resize', place);
-addEventListener('hashchange', show);
+addEventListener('hashchange', () => Stage && show()); // before the stage is there, begin() reads the address
 // A button inside the stage led to another screen: the address and the list follow.
 addEventListener('message', e => {
   if (e.source !== frame.contentWindow || e.data?.stage !== 'screen' || at.page !== 'screen' || document.body.classList.contains('waiting') || !nameOf(e.data.screen) || e.data.screen === at.id) return;
