@@ -2,9 +2,12 @@
 // Copyright (c) 2025-2026 Draiget and contributors. SPDX-License-Identifier: AGPL-3.0-or-later
 // A test that is left out on one system, or under a sanitizer, says why: with the issue that brings it back, or with
 // what makes it impossible there. Else a fault hides behind a green line, and nobody looks for it again.
+// tools/testwatch/TestEnd.cpp compares what was skipped in a run with the list tests/may-skip.tsv.
 
 #include "Rules.h"
+#include "testwatch/Skips.h"
 
+#include <ranges>
 #include <string_view>
 #include <utility>
 
@@ -122,6 +125,108 @@ namespace
       )
         .empty()
     );
+  }
+
+  constexpr auto kMaySkip = "tests/may-skip.tsv";
+
+  /**
+   * The rows of the list that nothing can read, that name no test, or that stand there twice.
+   */
+  Breaches RowsOfNoTest(
+    const Texts& texts
+  )
+  {
+    static const std::regex declared(R"(\bTEST(?:_F|_P)?\(\s*(\w+),\s*(\w+)\s*\))");
+    std::set<std::pair<std::string, std::string>> tests;
+    for (const auto& [file, text] : texts) {
+      if (file != kMaySkip) {
+        for (std::sregex_iterator one(text.begin(), text.end(), declared), end; one != end; ++one) {
+          tests.emplace((*one)[1], (*one)[2]);
+        }
+      }
+    }
+    Breaches breaches;
+    std::string wrong;
+    const auto rows = scfa::testwatch::ReadSkipRows(texts.at(kMaySkip), wrong);
+    for (const auto& [number, line] : Lines(wrong)) {
+      if (!line.empty()) {
+        breaches.push_back(
+          {kMaySkip, number, line, "each test program would fail for it", "Write the row as the head of the file says"}
+        );
+      }
+    }
+    std::set<std::pair<std::string, std::string>> seen;
+    for (const auto& row : rows) {
+      const auto parts = [](const std::string_view name) {
+        std::vector<std::string> found;
+        for (const auto part : std::views::split(name, '/')) {
+          found.emplace_back(part.begin(), part.end());
+        }
+        return found;
+      };
+      // <where it is instantiated>/<suite>.<case>/<parameter>
+      const std::size_t point = row.test.find('.');
+      const auto suites = parts(std::string_view(row.test).substr(0, point));
+      const std::string name = parts(std::string_view(row.test).substr(point + 1)).front();
+      const bool found = std::ranges::any_of(tests, [&](const auto& test) {
+        return scfa::testwatch::SkipRowNames(name, test.second) && std::ranges::any_of(suites, [&](const auto& suite) {
+          return suite.find_first_not_of('*') != suite.npos && scfa::testwatch::SkipRowNames(suite, test.first);
+        });
+      });
+      if (!found) {
+        breaches.push_back(
+          {kMaySkip,
+           row.line,
+           row.test + " is no test",
+           "the row allows nothing, and the test that it was for may have got another name",
+           "Write the test's name of today, or delete the row"}
+        );
+      }
+      if (!seen.emplace(row.test, row.system).second) {
+        breaches.push_back(
+          {kMaySkip, row.line, row.test + " has two rows for one system", "they can contradict each other", "Keep one"}
+        );
+      }
+    }
+    return breaches;
+  }
+
+  Texts TestsAndTheirSkips()
+  {
+    Texts texts = Tests();
+    Read(texts, "tests", std::regex(R"(.*may-skip\.tsv|tests/launch/[^/]*\.cpp)"));
+    return texts;
+  }
+
+  TEST(
+    SkipRules,
+    EachRowOfTheListNamesATest
+  )
+  {
+    const Texts texts = TestsAndTheirSkips();
+    ASSERT_TRUE(texts.contains(kMaySkip));
+    const Breaches breaches = RowsOfNoTest(texts);
+    EXPECT_TRUE(breaches.empty()) << Tell(breaches);
+  }
+
+  TEST(
+    SkipRules,
+    EachRowOfTheListNamesATest_FindsEachMistake
+  )
+  {
+    Texts texts{{"tests/a/ATests.cpp", "TEST(\n  Heap,\n  Stays\n)\nTEST_P(Pass, IsDrawn)\n"}};
+    const auto with = [&texts](const std::string& row) -> const Texts& {
+      texts[kMaySkip] = row + "\tall\tsometimes\tthis computer has one processor\n";
+      return texts;
+    };
+    EXPECT_TRUE(RowsOfNoTest(with("Heap.Stays")).empty());
+    EXPECT_TRUE(RowsOfNoTest(with("Renderers/Pass.Is*/Vulkan")).empty());
+    for (const char* const gone : {"Heap.Stay", "Heaps.Stays", "Pass.Stays", "*.Stays", "Renderers/*.IsDrawn/Vulkan"}) {
+      ExpectFound(RowsOfNoTest, with(gone), kMaySkip, "is no test");
+    }
+    ExpectFound(RowsOfNoTest, with("Heap"), kMaySkip, "is no <Suite>.<Case>");
+    texts[kMaySkip] = with("Heap.Stays").at(kMaySkip) + texts[kMaySkip];
+    ExpectFound(RowsOfNoTest, texts, kMaySkip, "two rows");
   }
 
   constexpr auto kRaces = "cmake/launch/commands/test/races.cmake";
