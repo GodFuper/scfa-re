@@ -209,6 +209,7 @@ CollectorPool.*	all	sometimes	too few processors for a worker
 UserWorkerPool.*	all	sometimes	too few processors for a worker
 WorkerOrder.*	all	sometimes	too few processors for a worker
 Limits/WorkerPoolStart.*	all	sometimes	too few processors for a worker
+Delays/WorkerPoolCounts.*	all	sometimes	too few processors for a worker
 MacOsWorkerPool.*	all	sometimes	too few processors for a worker
 MemoryPool.ChunksAtMixedAddressesAreOwned	all	sometimes	this allocator handed out every chunk above the one before, so the order was not tested
 *ZipOffset*.*	all	sometimes	the disk holds no file of gigabytes without bytes in it
