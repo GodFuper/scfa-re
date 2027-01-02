@@ -2,9 +2,9 @@
 
 # scfa-re: not released yet
 
-On master, in no release yet. Last change 2027-01-02 · up to [`6b4de06`](https://github.com/Draiget/scfa-re/commit/6b4de063d4849890d095be22c0b471fc7e699483) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
+On master, in no release yet. Last change 2027-01-03 · up to [`0199475`](https://github.com/Draiget/scfa-re/commit/01994754efb38c1be011af8a9fac3a914d14b08a) · changes since [2027.01.001](2027.01.001.md) · [every commit](https://github.com/Draiget/scfa-re/compare/2027.01.001...master)
 
-<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 15 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 30
+<img src="badges/new.svg" alt="New" height="18" align="absmiddle"> 16 &nbsp; <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> 30
 
 ## Interface
 
@@ -51,6 +51,10 @@ On master, in no release yet. Last change 2027-01-02 · up to [`6b4de06`](https:
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Interface text no longer shows thin slivers beside letters and digits, seen mostly with Supreme Score Board. <a href="https://github.com/Draiget/scfa-re/commit/f8e2a9b9e" title="Commit f8e2a9b"><img src="badges/commit.svg" alt="commit f8e2a9b" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> With day and night on, the sun rises and sets at the horizon, and clouds no longer part round it. <a href="https://github.com/Draiget/scfa-re/commit/e040c5e5c" title="Commit e040c5e"><img src="badges/commit.svg" alt="commit e040c5e" height="14" align="absmiddle"></a>
 - <img src="badges/fixed.svg" alt="Fixed" height="18" align="absmiddle"> Ship wrecks that a map places on the sea bed, as on Dual Gap Adaptive, lie there under the water instead of floating at its surface. <a href="https://github.com/Draiget/scfa-re/commit/d1420b351" title="Commit d1420b3"><img src="badges/commit.svg" alt="commit d1420b3" height="14" align="absmiddle"></a>
+
+## Network
+
+- <img src="badges/new.svg" alt="New" height="18" align="absmiddle"> Players behind strict routers can connect to others directly more often, instead of through the relay. [#1517](https://github.com/Draiget/scfa-re/pull/1517) <a href="https://github.com/Draiget/scfa-re/commit/1d28f9dab" title="Commit 1d28f9d"><img src="badges/commit.svg" alt="commit 1d28f9d" height="14" align="absmiddle"></a>
 
 ## Linux, macOS and Android
 

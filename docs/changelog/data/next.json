@@ -1,8 +1,8 @@
 {
   "version": "next",
-  "date": "2027-01-02",
+  "date": "2027-01-03",
   "previous": "2027.01.001",
-  "commit": "6b4de063d4849890d095be22c0b471fc7e699483",
+  "commit": "01994754efb38c1be011af8a9fac3a914d14b08a",
   "areas": [
     {
       "name": "Interface",
@@ -282,6 +282,21 @@
       ]
     },
     {
+      "name": "Network",
+      "entries": [
+        {
+          "type": "new",
+          "text": "Players behind strict routers can connect to others directly more often, instead of through the relay.",
+          "commits": [
+            "1d28f9dab"
+          ],
+          "pulls": [
+            1517
+          ]
+        }
+      ]
+    },
+    {
       "name": "Linux, macOS and Android",
       "entries": [
         {
@@ -375,6 +390,8 @@
     "32e8fe7f4",
     "84692d5b6",
     "3cc735c23",
-    "5883da183"
+    "5883da183",
+    "0e5b445b9",
+    "01994754e"
   ]
 }
