@@ -802,11 +802,7 @@ static void ExpectOursBehindWindows(
   const auto first = std::find_if(calls.begin(), calls.end(), ours);
   const auto windows = std::find_if_not(first, calls.end(), ours);
   EXPECT_NE(windows, calls.end()) << calls.size() << " calls, and none of Windows";
-  if constexpr (!SCFA_ARCH_X86) { // a 32-bit program has no table of how a function leaves the stack, so it may end
-                                  // here
-    EXPECT_NE(std::find_if(windows, calls.end(), ours), calls.end())
-      << calls.size() << " calls, ending at Windows' own";
-  }
+  EXPECT_NE(std::find_if(windows, calls.end(), ours), calls.end()) << calls.size() << " calls, ending at Windows' own";
 }
 
 TEST(
