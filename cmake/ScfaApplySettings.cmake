@@ -138,7 +138,7 @@ function(_scfa_try_processor out name)
   if(MSVC)
     set(as_text /clang:-S /clang:-o /clang:- --)
   endif()
-  execute_process(COMMAND "${CMAKE_CXX_COMPILER}" ${target} ${options} ${as_text} "${source}"
+  execute_process(COMMAND "${CMAKE_CXX_COMPILER}" ${SCFA_COMPILER_OPTION} ${target} ${options} ${as_text} "${source}"
     RESULT_VARIABLE status OUTPUT_VARIABLE text ERROR_VARIABLE said)
   if(NOT status EQUAL 0)
     if(said MATCHES "(unknown|unsupported|invalid)[^\n]*(cpu|CPU|arch)")

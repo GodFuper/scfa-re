@@ -1207,6 +1207,73 @@ namespace
   }
 
   /**
+   * Starts of the compiler by our own scripts that may read a file of options on this computer. CMake's commands are
+   * looked at in the build itself (cmake/ScfaCheckSettings.cmake).
+   */
+  Breaches StartsThatReadOptions(
+    const Texts& texts
+  )
+  {
+    // Behind COMMAND, or a list that `set` puts together for it, which holds ${flags}. Elsewhere it is a name.
+    static const std::regex start(
+      R"rx( (COMMAND )?\$\{(?:CMAKE_(?:\$\{\w+\}|C|CXX|OBJC)_)?COMPILER\} (\S+)(?: (\S+))?)rx"
+    );
+    static const std::regex asks("-{1,2}(print-.*|version)"); // no compile
+    Breaches breaches;
+    for (const auto& [file, text] : texts) {
+      if (
+        !file.ends_with(".cmake") || file.starts_with("cmake/toolchains/") ||
+        file == "tests/launch/compiler-option.cmake" // shows first what happens without it
+      ) {
+        continue;
+      }
+      for (const Command& command : ReadCMake(file, text)) {
+        const std::string line = " " + Line(command) + " ";
+        for (std::sregex_iterator one(line.begin(), line.end(), start), end; one != end; ++one) {
+          const std::string first = (*one)[2];
+          const std::string second = (*one)[3];
+          if (
+            (!(*one)[1].matched && !line.contains(" ${flags} ")) || first == "${SCFA_COMPILER_OPTION}" ||
+            first == "--no-default-config" || std::regex_match(first, asks) || std::regex_match(second, asks)
+          ) {
+            continue;
+          }
+          breaches.push_back(
+            {file,
+             command.line,
+             "starts the compiler so that it may read a file of options",
+             "clang adds what stands in such a file on one computer, and no command shows it",
+             "Put ${SCFA_COMPILER_OPTION} right behind the compiler (cmake/toolchains/compiler-option.cmake)"}
+          );
+        }
+      }
+    }
+    return breaches;
+  }
+
+  TEST(
+    ScriptRules,
+    NoStartOfTheCompilerReadsAFileOfOptions
+  )
+  {
+    ExpectKept(StartsThatReadOptions);
+  }
+
+  TEST(
+    ScriptRules,
+    NoStartOfTheCompilerReadsAFileOfOptions_FindsEach
+  )
+  {
+    const std::string what = "may read a file of options";
+    for (const char* const file :
+         {"cmake/ScfaApplySettings.cmake", "cmake/ScfaPgoNames.cmake", "cmake/ScfaTrySettings.cmake"}) {
+      ExpectFound(StartsThatReadOptions, Planted(Checkout(), file, " ${SCFA_COMPILER_OPTION}", ""), file, what);
+    }
+    const std::string shape = "cmake/ScfaCheckX87Shape.cmake";
+    ExpectFound(StartsThatReadOptions, Planted(Checkout(), shape, " --no-default-config", ""), shape, what);
+  }
+
+  /**
    * Calls to a server that would wait for good when it says nothing more.
    */
   Breaches EndlessWaitsForAServer(
