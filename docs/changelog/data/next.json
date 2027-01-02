@@ -2,7 +2,7 @@
   "version": "next",
   "date": "2027-01-02",
   "previous": "2027.01.001",
-  "commit": "0385e381e7df387c60591864721b7c30310d04f3",
+  "commit": "9f917276dba4785fd259b27879d54d249034591c",
   "areas": [
     {
       "name": "Interface",
@@ -179,6 +179,13 @@
           "commits": [
             "6bb8db488"
           ]
+        },
+        {
+          "type": "fixed",
+          "text": "When a lobby turns you away, the button that leaves it works again, and a player with other game files or a faction from a mod is told so.",
+          "commits": [
+            "13f016a15"
+          ]
         }
       ]
     },
@@ -345,6 +352,7 @@
     "2d0767dfb",
     "ce5d87fa8",
     "32e8fe7f4",
-    "84692d5b6"
+    "84692d5b6",
+    "3cc735c23"
   ]
 }
