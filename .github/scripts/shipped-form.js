@@ -4,7 +4,7 @@
 // shipped one after the merge. When that fails, one issue says so.
 // https://github.com/Draiget/scfa-re/issues/1076
 //
-// `reaches` runs in .github/workflows/linux-client.yml and android-client.yml, `tell` in shipped-form.yml and `release` in
+// `reaches` runs in .github/workflows/linux-client.yml, android-client.yml and shipped-tests.yml, `tell` in shipped-form.yml and `release` in
 // nightly-release.yml, all through actions/github-script. `node .github/scripts/shipped-form.js` tries the three.
 
 const fs = require('fs');
@@ -35,7 +35,7 @@ const WORKFLOWS = {
   'linux-client.yml': /^released-client$/,
   'android-client.yml': /^build$/,
   'android-sim.yml': /^(build \(.+\)|test-arm64)$/,
-  'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // ALL_TESTS: every test, at night
+  'shipped-tests.yml': /^(linux|windows \(.+\)|macos)$/, // ALL_TESTS: every test, after merges and at night
   'linux-arm64.yml': /^(tests|package|check-package)$/, // the same on ARM64, and its package. A release does not ask for it
   'windows-arm64.yml': /^tests$/, // nor for this one
 };
