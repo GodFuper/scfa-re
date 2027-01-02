@@ -38,6 +38,8 @@ scfa_mode(PERF Release "looks where the time goes, in Tracy" WARNINGS THINLTO VT
 # - Without THINLTO each of the many test programs takes the engine as it is compiled, and without PROFILE no change of a
 #   profile compiles it again. The tests of the code that people download are SHIPPED.
 # - It has the options of RELEASE for what the simulation computes, so a person may play it against others.
+# - A warning stops it, as in a pull request. `scfa build dev -DSCFA_WARNINGS_AS_ERRORS=OFF` is for half an edit that
+#   somebody only wants to see run.
 # - LINE_TABLES: a crash and a profiler name files and lines. ORDER_CHECK costs a look at a number for each phase of the
 #   simulation; only a stored profile does not go with it (src/moho/sim/SimWorkerOrder.h).
 scfa_mode(DEV Release "optimized, and quick to build: daily work, tests, pull requests; the default" WARNINGS LINE_TABLES ORDER_CHECK)

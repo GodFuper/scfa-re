@@ -18,14 +18,14 @@ const ROOT = path.join(__dirname, '..', '..');
 const OUTSIDE = [
   /^(docs|tests|android|decomp|launch|mcp|docker)\//,
   /^tools\/(?!linux\/)/,
-  /^\.github\/(?!actions\/|workflows\/(linux|android)-client\.yml$|scripts\/shipped-form\.js$)/,
+  /^\.github\/(?!actions\/|workflows\/(linux-client|android-client|shipped-tests)\.yml$|scripts\/shipped-form\.js$)/,
   /^cmake\/launch\//,
   /^data\//, // scripts, effects and pictures. SIM_PATHS has those of the simulation
   /^src\/(editor|online|update|steampipe)\//,
   /^[^/]+\.(md|toml)$/,
   /^(LICENSE|scfa|scfa\.cmd|build\.ps1|\.gitignore|\.gitattributes|\.clang-format|\.clang-tidy|\.clangd|\.shellcheckrc)$/,
 ];
-const NEVER_OUTSIDE = [...SIM_PATHS, /^src\/(.+\/)?CMakeLists\.txt$/];
+const NEVER_OUTSIDE = [...SIM_PATHS, /^src\/(.+\/)?CMakeLists\.txt$/, /^cmake\/launch\/commands\/test\/shipped\.cmake$/];
 
 // The workflows that build the shipped form on master, and their jobs that do. The others of a run say nothing about it.
 /**
@@ -292,7 +292,8 @@ async function test() {
     'src/editor/CMakeLists.txt', 'src/server/ServerMain.cpp', 'data/scfa/lua/simInit.lua', 'data/scfa/modules/lua/sim/Orders.lua',
     'cmake/settings/fast.cmake', 'cmake/pgo/headless-linux-x64.profdata', 'cmake/ScfaPosixClient.cmake', 'CMakePresets.json', 'CMakeLists.txt',
     'dependencies/SDL3', '.gitmodules', 'tools/linux/toolchain.sh', '.github/actions/android-build/action.yml',
-    '.github/workflows/android-client.yml', '.github/scripts/shipped-form.js', 'a-new-folder/file.cpp',
+    '.github/workflows/android-client.yml', '.github/workflows/shipped-tests.yml', 'cmake/launch/commands/test/shipped.cmake',
+    '.github/scripts/shipped-form.js', 'a-new-folder/file.cpp',
   ]) assert.strictEqual(asks(file), file, file);
   assert.strictEqual(asks('README.md', 'src/moho/ui/A.cpp', 'src/moho/ai/B.cpp'), 'src/moho/ai/B.cpp');
   assert.throws(() => clientOnly('set(_scfa_client_only_patterns "^moho/ui/")'));

@@ -1222,8 +1222,29 @@ namespace
       R"rx( (COMMAND )?\$\{(?:CMAKE_(?:\$\{\w+\}|C|CXX|OBJC)_)?COMPILER\} (\S+)(?: (\S+))?)rx"
     );
     static const std::regex asks("-{1,2}(print-.*|version)"); // no compile
+    static const std::regex shell(R"rx(/clang(?:\+\+|-cl)?"? +([^\s|;)]+))rx");
     Breaches breaches;
+    const auto tell = [&breaches](const std::string& file, const int line, const char* const what) {
+      breaches.push_back(
+        {file,
+         line,
+         "starts the compiler so that it may read a file of options",
+         "clang adds what stands in such a file on one computer, and no command shows it",
+         what}
+      );
+    };
     for (const auto& [file, text] : texts) {
+      if (file.ends_with(".sh")) {
+        for (const auto& [number, line] : Lines(text)) {
+          for (std::sregex_iterator one(line.begin(), line.end(), shell), end; one != end; ++one) {
+            const std::string first = (*one)[1];
+            if (!line.starts_with("#") && first != "--no-default-config" && !std::regex_match(first, asks)) {
+              tell(file, number, "Put --no-default-config right behind the compiler");
+            }
+          }
+        }
+        continue;
+      }
       if (
         !file.ends_with(".cmake") || file.starts_with("cmake/toolchains/") ||
         file == "tests/launch/compiler-option.cmake" // shows first what happens without it
@@ -1241,12 +1262,10 @@ namespace
           ) {
             continue;
           }
-          breaches.push_back(
-            {file,
-             command.line,
-             "starts the compiler so that it may read a file of options",
-             "clang adds what stands in such a file on one computer, and no command shows it",
-             "Put ${SCFA_COMPILER_OPTION} right behind the compiler (cmake/toolchains/compiler-option.cmake)"}
+          tell(
+            file,
+            command.line,
+            "Put ${SCFA_COMPILER_OPTION} right behind the compiler (cmake/toolchains/compiler-option.cmake)"
           );
         }
       }
@@ -1272,8 +1291,9 @@ namespace
          {"cmake/ScfaApplySettings.cmake", "cmake/ScfaPgoNames.cmake", "cmake/ScfaTrySettings.cmake"}) {
       ExpectFound(StartsThatReadOptions, Planted(Checkout(), file, " ${SCFA_COMPILER_OPTION}", ""), file, what);
     }
-    const std::string shape = "cmake/ScfaCheckX87Shape.cmake";
-    ExpectFound(StartsThatReadOptions, Planted(Checkout(), shape, " --no-default-config", ""), shape, what);
+    for (const char* const file : {"cmake/ScfaCheckX87Shape.cmake", "tools/release/linux/package.sh"}) {
+      ExpectFound(StartsThatReadOptions, Planted(Checkout(), file, " --no-default-config", ""), file, what);
+    }
   }
 
   /**

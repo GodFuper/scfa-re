@@ -647,7 +647,7 @@ function(scfa_list_checkout)
   # one of `dev`, which nothing uses any more.
   file(GLOB others RELATIVE "${SCFA_ROOT}/build" "${pattern}/build/check-*" "${pattern}/build/release-*"
     "${pattern}/build/*-test")
-  list(FILTER others INCLUDE REGEX "^(check|release)-|^(windows|linux|macos)-(x64|arm64)-test$") # a name with `;` comes in pieces: one can be another folder
+  list(FILTER others INCLUDE REGEX "^(check|release)-|-(x64|arm64)-test$") # a name with `;` comes in pieces: one can be another folder
   if(DEFINED SCFA_WSL_BUILD)
     string(REPLACE "build/" "" wsl "${SCFA_WSL_BUILD}")
     list(APPEND others "${wsl}")
